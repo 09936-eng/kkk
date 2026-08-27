@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>NANO RESCUE</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        touch-action: manipulation;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background: #06101f;
+        color: white;
+        overflow: hidden;
+        min-height: 100vh;
+    }
+
+    #game {
+        width: min(100vw, 900px);
+        height: 100vh;
+        margin: auto;
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 20% 20%, #123c5b, transparent 30%),
+            radial-gradient(circle at 80% 80%, #1a2350, transparent 35%),
+            linear-gradient(180deg, #07101e, #0b1830);
+    }
+
+    /* ===== HUD ===== */
+
+    #hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 10;
+        background: rgba(0,0,0,0.4);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid #28d7ff;
+    }
+
+    .stat {
+        color: #7cecff;
+        font-weight: bold;
+        font-size: 15px;
+    }
+
+    /* ===== PLAYER ===== */
+
+    #player {
+        width: 45px;
+        height: 45px;
+        position: absolute;
+        left: 50px;
+        bottom: 130px;
+        border-radius: 12px;
+
+        background: linear-gradient(
+            135deg,
+            #32e6ff,
+            #0066ff
+        );
+
+        box-shadow:
+            0 0 15px #00eaff,
+            0 0 30px #0066ff;
+
+        transition: transform 0.1s;
+        z-index: 5;
+    }
+
+    #player::before {
+        content: "🤖";
+        position: absolute;
+        font-size: 35px;
+        left: 5px;
+        top: 2px;
+    }
+
+    /* ===== ENERGY ===== */
+
+    .energy {
+        width: 30px;
+        height: 30px;
+        position: absolute;
+        border-radius: 50%;
+
+        background: #ffe600;
+
+        box-shadow:
+            0 0 15px #ffe600,
+            0 0 30px orange;
+
+        animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+        from {
+            transform: scale(1);
+        }
+
+        to {
+            transform: scale(1.25);
+        }
+    }
+
+    /* ===== EXIT ===== */
+
+    #exit {
+        width: 70px;
+        height: 100px;
+
+        position: absolute;
+
+        right: 30px;
+        bottom: 100px;
+
+        border-radius: 12px 12px 0 0;
+
+        background: #26344f;
+
+        border: 3px solid #ff3b5c;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        font-size: 35px;
+
+        box-shadow: 0 0 15px #ff003c;
+
+        transition: 0.4s;
+    }
+
+    #exit.open {
+        border-color: #00ff88;
+
+        box-shadow:
+            0 0 20px #00ff88,
+            0 0 40px #00ff88;
+    }
+
+    /* ===== SCIENCE OBJECT ===== */
+
+    .machine {
+        position: absolute;
+
+        width: 100px;
+        height: 60px;
+
+        background: #172941;
+
+        border: 2px solid #2d8cff;
+
+        border-radius: 12px;
+
+        box-shadow: 0 0 15px #174b8c;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        font-size: 25px;
+    }
+
+    /* ===== MESSAGE ===== */
+
+    #message {
+        position: absolute;
+
+        top: 80px;
+        left: 50%;
+
+        transform: translateX(-50%);
+
+        background: rgba(0,0,0,0.7);
+
+        border: 1px solid #00d9ff;
+
+        padding: 12px 20px;
+
+        border-radius: 30px;
+
+        color: #7defff;
+
+        text-align: center;
+
+        z-index: 20;
+
+        min-width: 250px;
+    }
+
+    /* ===== MOBILE CONTROLS ===== */
+
+    #controls {
+
+        position: absolute;
+
+        bottom: 15px;
+
+        left: 50%;
+
+        transform: translateX(-50%);
+
+        width: 280px;
+
+        display: grid;
+
+        grid-template-columns:
+        repeat(3, 1fr);
+
+        gap: 8px;
+
+        z-index: 30;
+    }
+
+    .control-btn {
+
+        height: 55px;
+
+        border: none;
+
+        border-radius: 15px;
+
+        font-size: 22px;
+
+        color: white;
+
+        background: linear-gradient(
+            145deg,
+            #173b5c,
+            #0b1f36
+        );
+
+        border: 1px solid #32d9ff;
+
+        box-shadow:
+            0 0 10px rgba(0,217,255,.4);
+
+        cursor: pointer;
+
+        user-select: none;
+    }
+
+    .control-btn:active {
+
+        transform: scale(.9);
+
+        background: #00aaff;
+    }
+
+    #up {
+        grid-column: 2;
+    }
+
+    #left {
+        grid-column: 1;
+    }
+
+    #down {
+        grid-column: 2;
+    }
+
+    #right {
+        grid-column: 3;
+    }
+
+    /* ===== START SCREEN ===== */
+
+    #startScreen {
+
+        position: absolute;
+
+        width: 100%;
+        height: 100%;
+
+        background:
+        linear-gradient(
+            135deg,
+            rgba(3,8,20,.97),
+            rgba(5,28,60,.97)
+        );
+
+        display: flex;
+
+        flex-direction: column;
+
+        justify-content: center;
+
+        align-items: center;
+
+        text-align: center;
+
+        z-index: 100;
+    }
+
+    #startScreen h1 {
+
+        font-size: clamp(
+            35px,
+            8vw,
+            70px
+        );
+
+        color: #5eeaff;
+
+        text-shadow:
+            0 0 20px #00c3ff;
+    }
+
+    #startScreen p {
+
+        margin: 20px;
+
+        color: #b4eaff;
+
+        max-width: 400px;
+    }
+
+    #startButton {
+
+        padding:
+        15px 40px;
+
+        border: none;
+
+        border-radius: 30px;
+
+        font-size: 20px;
+
+        font-weight: bold;
+
+        cursor: pointer;
+
+        color: white;
+
+        background:
+        linear-gradient(
+            90deg,
+            #0066ff,
+            #00d9ff
+        );
+
+        box-shadow:
+        0 0 25px #008cff;
+    }
+
+    /* ===== RESPONSIVE ===== */
+
+    @media (max-width: 500px) {
+
+        #hud {
+            padding: 10px;
+        }
+
+        .stat {
+            font-size: 12px;
+        }
+
+        #exit {
+            right: 15px;
+        }
+
+    }
+
+</style>
+</head>
+
+
+<body>
+
+
+<div id="game">
+
+
+    <!-- START SCREEN -->
+
+    <div id="startScreen">
+
+        <h1>🤖 NANO RESCUE</h1>
+
+        <p>
+            ภารกิจของคุณคือควบคุม
+            หุ่นยนต์จิ๋วเก็บพลังงาน
+            เพื่อเปิดประตูห้องทดลอง!
+        </p>
+
+        <button id="startButton">
+            ▶ เริ่มภารกิจ
+        </button>
+
+    </div>
+
+
+    <!-- HUD -->
+
+    <div id="hud">
+
+        <div class="stat">
+            ⭐ คะแนน:
+            <span id="score">0</span>
+        </div>
+
+        <div class="stat">
+            🔋 พลังงาน:
+            <span id="energyCount">0</span>/3
+        </div>
+
+        <div class="stat">
+            🧪 ด่าน:
+            <span id="level">1</span>
+        </div>
+
+    </div>
+
+
+    <!-- MESSAGE -->
+
+    <div id="message">
+        เก็บพลังงานให้ครบ!
+    </div>
+
+
+    <!-- PLAYER -->
+
+    <div id="player"></div>
+
+
+    <!-- ENERGY -->
+
+    <div
+        class="energy"
+        style="
+        left:150px;
+        top:250px;">
+    </div>
+
+
+    <div
+        class="energy"
+        style="
+        left:400px;
+        top:400px;">
+    </div>
+
+
+    <div
+        class="energy"
+        style="
+        left:650px;
+        top:200px;">
+    </div>
+
+
+    <!-- MACHINES -->
+
+    <div
+        class="machine"
+        style="
+        left:100px;
+        top:150px;">
+
+        ⚙️
+
+    </div>
+
+
+    <div
+        class="machine"
+        style="
+        left:350px;
+        top:250px;">
+
+        🧪
+
+    </div>
+
+
+    <!-- EXIT -->
+
+    <div id="exit">
+        🔒
+    </div>
+
+
+    <!-- MOBILE CONTROLS -->
+
+    <div id="controls">
+
+        <button
+        class="control-btn"
+        id="up">
+
+        ⬆️
+
+        </button>
+
+
+        <button
+        class="control-btn"
+        id="left">
+
+        ⬅️
+
+        </button>
+
+
+        <button
+        class="control-btn"
+        id="down">
+
+        ⬇️
+
+        </button>
+
+
+        <button
+        class="control-btn"
+        id="right">
+
+        ➡️
+
+        </button>
+
+    </div>
+
+
+</div>
+
+
+
+<script>
+
+
+/* =======================
+   GAME VARIABLES
+======================= */
+
+const player =
+document.getElementById("player");
+
+const game =
+document.getElementById("game");
+
+const scoreDisplay =
+document.getElementById("score");
+
+const energyDisplay =
+document.getElementById("energyCount");
+
+const message =
+document.getElementById("message");
+
+const exit =
+document.getElementById("exit");
+
+const startScreen =
+document.getElementById("startScreen");
+
+const startButton =
+document.getElementById("startButton");
+
+
+let score = 0;
+
+let collected = 0;
+
+let gameStarted = false;
+
+let exitOpen = false;
+
+let speed = 15;
+
+
+/* =======================
+   START GAME
+======================= */
+
+startButton.addEventListener(
+"click",
+function(){
+
+    startScreen.style.display =
+    "none";
+
+    gameStarted = true;
+
+});
+
+
+/* =======================
+   PLAYER POSITION
+======================= */
+
+function movePlayer(
+x,
+y
+){
+
+    if(!gameStarted)
+    return;
+
+
+    let playerRect =
+    player.getBoundingClientRect();
+
+
+    let gameRect =
+    game.getBoundingClientRect();
+
+
+    let newLeft =
+    player.offsetLeft + x;
+
+
+    let newTop =
+    player.offsetTop + y;
+
+
+    /* LIMIT */
+
+    if(
+    newLeft >= 0 &&
+    newLeft <=
+    gameRect.width -
+    playerRect.width
+    ){
+
+        player.style.left =
+        newLeft + "px";
+
+    }
+
+
+    if(
+    newTop >= 70 &&
+    newTop <=
+    gameRect.height -
+    playerRect.height -
+    100
+    ){
+
+        player.style.top =
+        newTop + "px";
+
+    }
+
+
+    checkEnergy();
+
+    checkExit();
+
+}
+
+
+/* =======================
+   KEYBOARD CONTROL
+======================= */
+
+document.addEventListener(
+"keydown",
+function(e){
+
+    if(
+    e.key === "ArrowUp" ||
+    e.key === "w"
+    ){
+
+        movePlayer(
+        0,
+        -speed
+        );
+
+    }
+
+
+    if(
+    e.key === "ArrowDown" ||
+    e.key === "s"
+    ){
+
+        movePlayer(
+        0,
+        speed
+        );
+
+    }
+
+
+    if(
+    e.key === "ArrowLeft" ||
+    e.key === "a"
+    ){
+
+        movePlayer(
+        -speed,
+        0
+        );
+
+    }
+
+
+    if(
+    e.key === "ArrowRight" ||
+    e.key === "d"
+    ){
+
+        movePlayer(
+        speed,
+        0
+        );
+
+    }
+
+});
+
+
+/* =======================
+   MOBILE BUTTONS
+======================= */
+
+document
+.getElementById("up")
+.addEventListener(
+"click",
+()=>movePlayer(
+0,
+-speed
+)
+);
+
+
+document
+.getElementById("down")
+.addEventListener(
+"click",
+()=>movePlayer(
+0,
+speed
+)
+);
+
+
+document
+.getElementById("left")
+.addEventListener(
+"click",
+()=>movePlayer(
+-speed,
+0
+)
+);
+
+
+document
+.getElementById("right")
+.addEventListener(
+"click",
+()=>movePlayer(
+speed,
+0
+)
+);
+
+
+/* =======================
+   ENERGY COLLISION
+======================= */
+
+function checkEnergy(){
+
+    const energies =
+    document.querySelectorAll(
+    ".energy"
+    );
+
+
+    energies.forEach(
+    function(energy){
+
+        const p =
+        player.getBoundingClientRect();
+
+
+        const e =
+        energy.getBoundingClientRect();
+
+
+        if(
+        p.left < e.right &&
+        p.right > e.left &&
+        p.top < e.bottom &&
+        p.bottom > e.top
+        ){
+
+            energy.remove();
+
+
+            collected++;
+
+
+            score += 100;
+
+
+            scoreDisplay.textContent =
+            score;
+
+
+            energyDisplay.textContent =
+            collected;
+
+
+            if(
+            collected === 3
+            ){
+
+                openExit();
+
+            }
+
+        }
+
+    });
+
+}
+
+
+/* =======================
+   OPEN EXIT
+======================= */
+
+function openExit(){
+
+    exitOpen = true;
+
+
+    exit.classList.add(
+    "open"
+    );
+
+
+    exit.innerHTML =
+    "🚪";
+
+
+    message.textContent =
+    "พลังงานครบแล้ว! ไปที่ประตู!";
+
+}
+
+
+/* =======================
+   EXIT COLLISION
+======================= */
+
+function checkExit(){
+
+    if(!exitOpen)
+    return;
+
+
+    const p =
+    player.getBoundingClientRect();
+
+
+    const e =
+    exit.getBoundingClientRect();
+
+
+    if(
+    p.left < e.right &&
+    p.right > e.left &&
+    p.top < e.bottom &&
+    p.bottom > e.top
+    ){
+
+        levelComplete();
+
+    }
+
+}
+
+
+/* =======================
+   LEVEL COMPLETE
+======================= */
+
+function levelComplete(){
+
+    gameStarted = false;
+
+
+    message.innerHTML =
+    "🎉 ภารกิจสำเร็จ!<br>" +
+    "คะแนนของคุณ: " +
+    score;
+
+
+    setTimeout(
+    function(){
+
+        alert(
+        "🎉 ผ่านด่านแล้ว!"
+        );
+
+    },
+    300
+    );
+
+}
+
+
+</script>
+
+
+</body>
+</html>
